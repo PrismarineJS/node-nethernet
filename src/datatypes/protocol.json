@@ -7,6 +7,7 @@
       }
     ],
     "encapsulated": "native",
+    "restBuffer": "native",
     "nethernet_packet": [
       "encapsulated",
       {
@@ -26,7 +27,9 @@
               "mappings": {
                 "0": "discovery_request",
                 "1": "discovery_response",
-                "2": "discovery_message"
+                "2": "discovery_message",
+                "3": "discovery_batch",
+                "4": "discovery_batch_ack"
               }
             }
           ]
@@ -40,7 +43,9 @@
               "fields": {
                 "discovery_request": "DiscoveryRequest",
                 "discovery_response": "DiscoveryResponse",
-                "discovery_message": "DiscoveryMessage"
+                "discovery_message": "DiscoveryMessage",
+                "discovery_batch": "DiscoveryBatch",
+                "discovery_batch_ack": "DiscoveryBatchAck"
               }
             }
           ]
@@ -122,6 +127,70 @@
               "encoding": "utf-8"
             }
           ]
+        }
+      ]
+    ],
+    "DiscoveryBatch": [
+      "container",
+      [
+        {
+          "name": "sender_id",
+          "type": "lu64"
+        },
+        {
+          "name": "reserved",
+          "type": [
+            "buffer",
+            {
+              "count": 8
+            }
+          ]
+        },
+        {
+          "name": "recipient_id",
+          "type": "lu64"
+        },
+        {
+          "name": "session_id",
+          "type": "lu64"
+        },
+        {
+          "name": "sequence",
+          "type": "lu64"
+        },
+        {
+          "name": "packets",
+          "type": "restBuffer"
+        }
+      ]
+    ],
+    "DiscoveryBatchAck": [
+      "container",
+      [
+        {
+          "name": "sender_id",
+          "type": "lu64"
+        },
+        {
+          "name": "reserved",
+          "type": [
+            "buffer",
+            {
+              "count": 8
+            }
+          ]
+        },
+        {
+          "name": "recipient_id",
+          "type": "lu64"
+        },
+        {
+          "name": "session_id",
+          "type": "lu64"
+        },
+        {
+          "name": "sequence",
+          "type": "lu64"
         }
       ]
     ]

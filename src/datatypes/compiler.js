@@ -28,5 +28,11 @@ SizeOf.encapsulated = ['parametrizable', (compiler, { lengthType, type }) => {
 `.trim())
 }]
 
+/**
+ * Everything up to the end of the buffer
+ */
+Read.restBuffer = ['native', (buffer, offset) => ({ value: buffer.slice(offset), size: buffer.length - offset })]
+Write.restBuffer = ['native', (value, buffer, offset) => offset + value.copy(buffer, offset)]
+SizeOf.restBuffer = ['native', value => value.length]
 
 module.exports = { Read, Write, SizeOf }
