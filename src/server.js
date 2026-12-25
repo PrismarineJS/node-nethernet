@@ -1,5 +1,5 @@
 const dgram = require('node:dgram')
-const { EventEmitter } = require('node:events')
+const { EventEmitter, once } = require('node:events')
 const { getWebRTC } = require('./webrtc')
 
 const { Connection } = require('./connection')
@@ -8,6 +8,7 @@ const { ErrorCode, SignalStructure, SignalType } = require('./signalling/message
 const { PACKET_TYPE, createSerializer, createDeserializer } = require('./transforms/serializer')
 
 const { getRandomUint64, normalizeIceServers, validateIceServers } = require('./util')
+const { createHttpServer } = require('./signalling/httpServer')
 const { handleBatch, createPacketData, prepareSecurePacket, processSecurePacket } = require('./signalling/lan')
 
 const debug = require('debug')('nethernet')
@@ -345,6 +346,12 @@ class Server extends EventEmitter {
 
   async listen () {
     if (this._closed) throw new Error('Server is closed; create a new Server')
+    if (this.options.http) {
+      const { host, port, ...identity } = this.options.http
+      this.httpServer = createHttpServer(this, identity).listen(port, host)
+      await once(this.httpServer, 'listening')
+      return
+    }
     this.socket = dgram.createSocket('udp4')
 
     this.socket.on('message', (buffer, rinfo) => {
@@ -371,6 +378,11 @@ class Server extends EventEmitter {
     const finish = () => {
       this.emit('close', reason)
       this.removeAllListeners()
+    }
+    if (this.httpServer?.listening) {
+      this.httpServer.close(finish)
+      this.httpServer.closeAllConnections()
+      return
     }
     if (!this.socket) return finish()
     this.socket.close(finish)

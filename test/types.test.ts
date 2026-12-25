@@ -52,6 +52,9 @@ client.identity = { privateKey: 'PEM key', token: 'refreshed-token', domain: '' 
 new Server({ host: '127.0.0.1' })
 
 new Server({ webrtcBackend: 'wrtc' })
+new Server({ http: { port: 19132, privateKey: 'PEM key' } }).setAdvertisement({ name: 'Server', protocol: 2259 })
+// @ts-expect-error HTTP needs a port
+new Server({ http: {} })
 // @ts-expect-error Unknown backend
 new Client(1n, undefined, { webrtcBackend: 'unknown' })
 
