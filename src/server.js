@@ -128,7 +128,6 @@ class Server extends EventEmitter {
     }
 
     const connection = new Connection(this, signal.connectionId, rtcConnection)
-    // Clients can send before openConnection is emitted
     connection.early = []
     const registeredChannels = new Set()
     let hasEmittedOpen = false

@@ -202,7 +202,7 @@ class Client extends EventEmitter {
 
   async handleAnswer (signal) {
     const rtcConnection = this.rtcConnection
-    // The game repeats an answer whose acknowledgement was lost
+    // 1.26.70 can repeat its answer
     if (rtcConnection?.signalingState === 'stable') return
     this.clearNegotiationTimeouts()
 

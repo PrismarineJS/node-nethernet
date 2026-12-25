@@ -48,7 +48,7 @@ const processSecurePacket = (buffer, deserializer) => {
   return { name, params }
 }
 
-// Since 1.26.70 the game sends its discovery messages in batches, and repeats a batch until it is acknowledged.
+// 1.26.70 repeats a batch until it is acknowledged
 const handleBatch = (peer, { params }, rinfo) => {
   if (BigInt(params.recipient_id) !== BigInt(peer.networkId)) return
   const messages = []
@@ -58,7 +58,7 @@ const handleBatch = (peer, { params }, rinfo) => {
     rest = rest.subarray(metadata.size)
   }
 
-  // The game only accepts an acknowledgement with its own reserved byte, and a length that counts itself
+  // The game requires this reserved byte, and a length that counts itself
   const ack = peer.serializer.createPacketBuffer(createPacketData('discovery_batch_ack', PACKET_TYPE.DISCOVERY_BATCH_ACK, peer.networkId, {
     reserved: Buffer.from([1, 0, 0, 0, 0, 0, 0, 0]),
     recipient_id: params.sender_id,

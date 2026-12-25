@@ -1,5 +1,4 @@
 /* eslint-env mocha */
-// Since 1.26.70 the game wraps discovery messages in a batch and repeats it until it is acknowledged.
 const assert = require('node:assert/strict')
 const { Client, Server, SignalStructure, SignalType } = require('nethernet')
 const { createSerializer, createDeserializer } = require('../src/transforms/serializer')
@@ -12,7 +11,6 @@ const SESSION = 333n
 const RINFO = { address: '127.0.0.1', port: 7551 }
 const serializer = createSerializer()
 
-// Laid out by hand, as the game sends it: the schema under test must not produce its own fixture.
 function batchHeader (type, sender, recipient, sequence, length = 44) {
   const header = Buffer.alloc(44)
   header.writeUInt16LE(length, 0)
@@ -53,7 +51,7 @@ describe('1.26.70 discovery batches', () => {
     const received = []
     peer.handleOffer = signal => received.push(signal)
     peer.handleCandidate = signal => received.push(signal)
-    peer.processPacket(gameBatch([offer, candidate], { sequence: 7n }), RINFO) // not a count: it grows with every batch
+    peer.processPacket(gameBatch([offer, candidate], { sequence: 7n }), RINFO)
     assert.deepEqual(received.map(signal => signal.toString()), [offer.toString(), candidate.toString()])
     assert.equal(BigInt(received[0].networkId), GAME)
     assert.equal(sent.length, 1)
