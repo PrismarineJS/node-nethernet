@@ -102,6 +102,14 @@ describe('Nethernet HTTP server', function () {
     assert.equal((await fetch(`${url}/`)).status, 404)
   })
 
+  it('frees its port when closed while it starts', async () => {
+    server = new Server({ http: { host: '127.0.0.1', port: 0 } })
+    const listening = server.listen()
+    server.close()
+    await listening
+    assert.equal(server.httpServer.listening, false)
+  })
+
   it('reports a port in use, and frees its port when closed', async () => {
     const url = await listen()
     const { port } = new URL(url)

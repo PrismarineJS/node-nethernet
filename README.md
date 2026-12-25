@@ -66,7 +66,8 @@ Client options:
 - `inactivityTimeoutMs`: defaults to 5000; bounds connection establishment after the answer,
   not application inactivity once connected.
 
-`new Server(options?)` accepts `networkId`, the same ICE options, and
+`new Server(options?)` accepts `networkId`, `http` (see [Direct HTTP signalling](#direct-http-signalling)),
+the same ICE options, and
 `acceptTimeoutMs` (default 5000) for waiting for connection establishment after an answer.
 A timeout value of zero or less disables that timeout.
 

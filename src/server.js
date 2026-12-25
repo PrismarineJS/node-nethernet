@@ -128,7 +128,7 @@ class Server extends EventEmitter {
     }
 
     const connection = new Connection(this, signal.connectionId, rtcConnection)
-    // A client can send as soon as its own channels are open, before both are known here
+    // Clients can send before openConnection is emitted
     connection.early = []
     const registeredChannels = new Set()
     let hasEmittedOpen = false
@@ -350,6 +350,7 @@ class Server extends EventEmitter {
       const { host, port, ...identity } = this.options.http
       this.httpServer = createHttpServer(this, identity).listen(port, host)
       await once(this.httpServer, 'listening')
+      if (this._closed) this.httpServer.close()
       return
     }
     this.socket = dgram.createSocket('udp4')

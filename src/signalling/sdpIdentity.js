@@ -60,8 +60,7 @@ function attachIdentity (sdp, identity) {
   return lines.join(eol)
 }
 
-// The identity of a server: a token signed with its own key, which clients approve and remember. Pass the same key
-// every time, or clients are asked to approve the server again.
+// A server signs its token with its own key, which clients approve and remember.
 function createServerIdentity (privateKey = crypto.generateKeyPairSync('ec', { namedCurve: 'secp384r1' }).privateKey, domain) {
   const key = privateKey instanceof crypto.KeyObject ? privateKey : crypto.createPrivateKey(privateKey)
   const cpk = crypto.createPublicKey(key).export({ format: 'jwk' })

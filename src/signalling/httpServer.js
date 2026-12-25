@@ -16,9 +16,7 @@ async function readOffer (request) {
   return offer
 }
 
-// The whole answer to a whole offer: neither side sends candidates later. A refusal is an error code.
 async function answerOffer (server, offer, identity) {
-  // The client's own ID in the URL is opaque, and not needed to answer it
   const connectionId = getRandomUint64()
   const sdp = offer.split(/\r?\n/).filter(line => !line.startsWith('a=identity:')).join('\r\n')
   let reply
@@ -33,7 +31,6 @@ async function answerOffer (server, offer, identity) {
   return attachIdentity(rtc.localDescription.sdp, identity)
 }
 
-/** Answers /v1/join for a server, which 1.26.70 clients use to join by address. */
 function createHttpServer (server, { privateKey, domain } = {}) {
   const identity = createServerIdentity(privateKey, domain)
 
@@ -56,7 +53,7 @@ function createHttpServer (server, { privateKey, domain } = {}) {
   const httpServer = http.createServer((request, response) => {
     respond(request, response).catch(() => response.destroy())
   })
-  // Clients try TLS first, and plain HTTP when that fails
+  // Clients try TLS first
   httpServer.on('clientError', (error, socket) => socket.destroy(error))
   return httpServer
 }

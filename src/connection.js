@@ -13,7 +13,6 @@ class Connection {
     this.buf = null
     this.sendQueue = []
     this.closed = false
-    // Messages held back until the application knows the connection; null when none are
     this.early = null
   }
 
