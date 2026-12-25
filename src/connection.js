@@ -13,6 +13,8 @@ class Connection {
     this.buf = null
     this.sendQueue = []
     this.closed = false
+    // Messages held back until the application knows the connection; null when none are
+    this.early = null
   }
 
   setChannels (reliable, unreliable) {
@@ -73,8 +75,15 @@ class Connection {
       return
     }
 
-    this.nethernet.emit('encapsulated', this.buf, this.address)
+    if (this.early) this.early.push(this.buf)
+    else this.nethernet.emit('encapsulated', this.buf, this.address)
     this.buf = null
+  }
+
+  deliverEarly () {
+    const early = this.early
+    this.early = null
+    for (const data of early) this.nethernet.emit('encapsulated', data, this.address)
   }
 
   send (data) {

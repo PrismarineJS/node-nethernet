@@ -127,6 +127,8 @@ class Server extends EventEmitter {
     }
 
     const connection = new Connection(this, signal.connectionId, rtcConnection)
+    // A client can send as soon as its own channels are open, before both are known here
+    connection.early = []
     const registeredChannels = new Set()
     let hasEmittedOpen = false
 
@@ -142,6 +144,7 @@ class Server extends EventEmitter {
       this.clearAcceptTimeout(connection.address)
       hasEmittedOpen = true
       this.emit('openConnection', connection)
+      connection.deliverEarly()
     }
 
     this.connections.set(signal.connectionId, connection)
