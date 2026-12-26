@@ -66,7 +66,8 @@ Client options:
 - `inactivityTimeoutMs`: defaults to 5000; bounds connection establishment after the answer,
   not application inactivity once connected.
 
-`new Server(options?)` accepts `networkId`, the same ICE options, and
+`new Server(options?)` accepts `networkId`, `http` (see [Direct HTTP signalling](#direct-http-signalling)),
+the same ICE options, and
 `acceptTimeoutMs` (default 5000) for waiting for connection establishment after an answer.
 A timeout value of zero or less disables that timeout.
 
@@ -89,6 +90,8 @@ to the sender's network ID when delivering an incoming signal. Preserve `connect
 On a server, route `ConnectRequest` to `server.handleOffer(signal, respond)` and
 `CandidateAdd` to `server.handleCandidate(signal, respond)`. Route `ConnectError` to
 `server.connections.get(signal.connectionId)?.close('connecterror:' + signal.data)`.
+To sign the answer, as Minecraft 1.26.70 does when it hosts for friends, pass an
+`identity` as in the client options: `server.handleOffer(signal, respond, credentials, identity)`.
 The `respond` callback must deliver responses to the client through your transport.
 Await these asynchronous handlers and handle transport errors. Deliver the SDP
 offer/answer before their ICE candidates; arbitrary signalling reordering is not
@@ -171,5 +174,19 @@ callback. Identity signatures are verified before asking for approval. Applicati
 own user prompts and pin persistence; no unknown key is automatically trusted.
 
 `pingHttp()` only retrieves metadata; operator verification happens during connection
-setup. Redirects are rejected for both requests. Authentication, Minecraft version
-selection and HTTP server hosting are outside this API.
+setup. Redirects are rejected for both requests. Authentication and Minecraft version
+selection are outside this API.
+
+A `Server` with the `http` option answers `/v1/join` itself, so that Minecraft clients
+can join by address. It then does not use LAN discovery or UDP port 7551.
+
+```js
+const server = new Server({ http: { port: 19132, privateKey } })
+server.setAdvertisement({ name: 'My server', protocol: 2259, version: '1.26.70' })
+await server.listen()
+```
+
+Players are asked to approve the server's key once, and again whenever it changes: keep
+`privateKey` (EC P-384) between runs. Without it every `Server` makes a new one. For HTTPS,
+put a reverse proxy in front. The player's identity assertion in the offer is not verified:
+the application still has to authenticate players when they log in.

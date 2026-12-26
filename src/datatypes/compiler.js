@@ -2,7 +2,7 @@
 const [Read, Write, SizeOf] = [{}, {}, {}]
 
 /**
- * Encapsulated data with length prefix
+ * Encapsulated data with length prefix, which counts itself
  */
 Read.encapsulated = ['parametrizable', (compiler, { lengthType, type }) => {
   return compiler.wrapCode(`
@@ -13,12 +13,11 @@ Read.encapsulated = ['parametrizable', (compiler, { lengthType, type }) => {
 }]
 Write.encapsulated = ['parametrizable', (compiler, { lengthType, type }) => {
   return compiler.wrapCode(`
-  const buf = Buffer.allocUnsafe(buffer.length - offset)
-  const payloadSize = (ctx.${type})(value, buf, 0)
-  let size = (ctx.${lengthType})(payloadSize, buffer, offset)
-  size += buf.copy(buffer, size, 0, payloadSize)
+  const start = (ctx.${lengthType})(0, buffer, offset)
+  const end = (ctx.${type})(value, buffer, start)
+  ctx.${lengthType}(end - offset, buffer, offset)
 
-  return size
+  return end
 `.trim())
 }]
 SizeOf.encapsulated = ['parametrizable', (compiler, { lengthType, type }) => {

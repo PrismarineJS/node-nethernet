@@ -2,6 +2,7 @@
 import { KeyObject } from 'node:crypto'
 import EventEmitter from 'node:events'
 import { RemoteInfo, Socket } from 'node:dgram'
+import { Server as HttpServer } from 'node:http'
 
 declare module 'nethernet' {
 
@@ -50,7 +51,20 @@ declare module 'nethernet' {
 
   export type WebRTCBackend = 'werift' | 'wrtc' | 'auto'
 
+  export interface HttpServerOptions {
+    /** TCP port; Minecraft uses the port of the address the player enters. */
+    port: number;
+    /** Address to listen on (default: all). */
+    host?: string;
+    /** EC P-384 key that clients remember the server by (default: a new one for every Server). */
+    privateKey?: KeyObject | string | Buffer;
+    /** Shown to players as untrusted text when they are asked to approve the key. */
+    domain?: string;
+  }
+
   export interface ServerOptions {
+    /** Answer HTTP signalling, for joins by address, instead of LAN discovery. */
+    http?: HttpServerOptions;
     /** Default: werift. auto prefers the optional native backend when loadable. */
     webrtcBackend?: WebRTCBackend;
     /** Local IPv4 address for UDP discovery (default: 0.0.0.0). Does not restrict ICE candidates. */
@@ -75,16 +89,18 @@ declare module 'nethernet' {
     networkId: bigint;
     connections: Map<bigint, Connection>;
     acceptTimeouts: Map<bigint, NodeJS.Timeout>;
-    advertisement?: Buffer;
+    /** A Buffer for LAN discovery, an object for HTTP. */
+    advertisement?: Buffer | Omit<HttpAdvertisement, 'raw'>;
     socket: Socket;
+    httpServer?: HttpServer;
     serializer: any;
     deserializer: any;
 
     constructor(options?: ServerOptions);
     handleCandidate(signal: SignalStructure, respond?: (signal: SignalStructure) => void): Promise<void>;
-    handleOffer(signal: SignalStructure, respond: (signal: SignalStructure) => void, credentials?: (string | IceServer)[]): Promise<void>;
+    handleOffer(signal: SignalStructure, respond: (signal: SignalStructure) => void, credentials?: (string | IceServer)[], identity?: Identity): Promise<void>;
     processPacket(buffer: Buffer, rinfo: RemoteInfo): void;
-    setAdvertisement(buffer: Buffer): void;
+    setAdvertisement(advertisement: Buffer | Omit<HttpAdvertisement, 'raw'>): void;
     handleRequest(rinfo: RemoteInfo): void;
     handleMessage(packet: any, rinfo: RemoteInfo): void;
     listen(): Promise<void>;

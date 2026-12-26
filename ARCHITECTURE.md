@@ -38,6 +38,7 @@ server instead of LAN discovery.
 | `src/connection.js` | Data-channel handling, NetherNet packet fragmentation/reassembly, send queues, and connection teardown. The client/server creates the WebRTC peer connection and passes it here. |
 | `src/signalling/messages.js` | Shared signalling message types, error codes, and text encoding. |
 | `src/signalling/lan.js` | LAN discovery/signalling packet construction, encryption/checksums, and decoding. Socket ownership and peer lookup remain in the client/server. |
+| `src/signalling/httpServer.js` | `/v1/join` for a server: metadata, and a complete signed answer to each offer. |
 | `src/signalling/http.js` | HTTP metadata discovery and complete offer/answer exchange, including server trust policy. |
 | `src/signalling/sdpIdentity.js` | Construct and verify NetherNet SDP identity assertions and their signed DTLS fingerprints. This is not account authentication. |
 | `src/webrtc.js` | Select the WebRTC implementation: Werift or the optional native implementation. |
@@ -61,7 +62,7 @@ this library; a consumer such as bedrock-protocol interprets their Minecraft fie
 successful response. A client configured with `http` gathers all ICE candidates,
 signs the complete offer, and POSTs it to `/v1/join/{clientNetworkId}`. The response
 contains the answer. This path does not send LAN discovery or trickle messages.
-HTTP hosting is not implemented by `Server`.
+A `Server` configured with `http` answers the same requests, in place of LAN discovery.
 
 **External services:** An application can supply `client.signalHandler` for outgoing
 messages and deliver incoming messages through `client.handleSignal()`. Xbox/Minecraft

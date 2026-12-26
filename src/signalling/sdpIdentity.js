@@ -60,6 +60,12 @@ function attachIdentity (sdp, identity) {
   return lines.join(eol)
 }
 
+function createServerIdentity (privateKey = crypto.generateKeyPairSync('ec', { namedCurve: 'secp384r1' }).privateKey, domain) {
+  const key = privateKey instanceof crypto.KeyObject ? privateKey : crypto.createPrivateKey(privateKey)
+  const cpk = crypto.createPublicKey(key).export({ format: 'jwk' })
+  return { privateKey: key, token: JWT.sign({ cpk }, key, { algorithm: 'ES384', expiresIn: '365d' }), domain }
+}
+
 // Verify possession of the operator key and bind it to WebRTC's DTLS fingerprints.
 // Trust in that key (HTTPS or an application pin) is checked separately.
 function verifyServerIdentity (sdp) {
@@ -86,4 +92,4 @@ function verifyServerIdentity (sdp) {
   }
 }
 
-module.exports = { verifyServerIdentity, extractFingerprints, fingerprintsPayload, detachedES384, buildIdentityAttribute, attachIdentity }
+module.exports = { createServerIdentity, verifyServerIdentity, extractFingerprints, fingerprintsPayload, detachedES384, buildIdentityAttribute, attachIdentity }

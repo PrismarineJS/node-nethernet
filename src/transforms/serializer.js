@@ -5,7 +5,9 @@ const protocol = require('../datatypes/protocol.json')
 const PACKET_TYPE = {
   DISCOVERY_REQUEST: 0,
   DISCOVERY_RESPONSE: 1,
-  DISCOVERY_MESSAGE: 2
+  DISCOVERY_MESSAGE: 2,
+  DISCOVERY_RELIABLE: 3,
+  DISCOVERY_ACK: 4
 }
 
 function createProtocol () {

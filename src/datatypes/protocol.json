@@ -26,7 +26,9 @@
               "mappings": {
                 "0": "discovery_request",
                 "1": "discovery_response",
-                "2": "discovery_message"
+                "2": "discovery_message",
+                "3": "discovery_reliable",
+                "4": "discovery_ack"
               }
             }
           ]
@@ -40,7 +42,9 @@
               "fields": {
                 "discovery_request": "DiscoveryRequest",
                 "discovery_response": "DiscoveryResponse",
-                "discovery_message": "DiscoveryMessage"
+                "discovery_message": "DiscoveryMessage",
+                "discovery_reliable": "DiscoveryReliable",
+                "discovery_ack": "DiscoveryAck"
               }
             }
           ]
@@ -122,6 +126,60 @@
               "encoding": "utf-8"
             }
           ]
+        }
+      ]
+    ],
+    "DiscoveryReliable": [
+      "container",
+      [
+        {
+          "name": "sender_id",
+          "type": "lu64"
+        },
+        {
+          "name": "version",
+          "type": "lu64"
+        },
+        {
+          "name": "recipient_id",
+          "type": "lu64"
+        },
+        {
+          "name": "nonce",
+          "type": "lu64"
+        },
+        {
+          "name": "sequence",
+          "type": "lu64"
+        },
+        {
+          "name": "packet",
+          "type": "nethernet_packet"
+        }
+      ]
+    ],
+    "DiscoveryAck": [
+      "container",
+      [
+        {
+          "name": "sender_id",
+          "type": "lu64"
+        },
+        {
+          "name": "version",
+          "type": "lu64"
+        },
+        {
+          "name": "recipient_id",
+          "type": "lu64"
+        },
+        {
+          "name": "nonce",
+          "type": "lu64"
+        },
+        {
+          "name": "sequence",
+          "type": "lu64"
         }
       ]
     ]

@@ -1,5 +1,5 @@
 const dgram = require('node:dgram')
-const { EventEmitter } = require('node:events')
+const { EventEmitter, once } = require('node:events')
 const { getWebRTC } = require('./webrtc')
 
 const { Connection } = require('./connection')
@@ -8,7 +8,9 @@ const { ErrorCode, SignalStructure, SignalType } = require('./signalling/message
 const { PACKET_TYPE, createSerializer, createDeserializer } = require('./transforms/serializer')
 
 const { getRandomUint64, normalizeIceServers, validateIceServers } = require('./util')
-const { createPacketData, prepareSecurePacket, processSecurePacket } = require('./signalling/lan')
+const { createHttpServer } = require('./signalling/httpServer')
+const { attachIdentity } = require('./signalling/sdpIdentity')
+const { handleReliable, createPacketData, prepareSecurePacket, processSecurePacket } = require('./signalling/lan')
 
 const debug = require('debug')('nethernet')
 const DEFAULT_ACCEPT_TIMEOUT_MS = 5_000
@@ -42,6 +44,7 @@ class Server extends EventEmitter {
 
     this.connections = new Map()
     this.acceptTimeouts = new Map()
+    this.resolvingOffers = new Map()
     this._closed = false
 
     this.serializer = createSerializer()
@@ -96,6 +99,7 @@ class Server extends EventEmitter {
   }
 
   async handleCandidate (signal, respond) {
+    await this.resolvingOffers.get(signal.connectionId)
     const conn = this.connections.get(signal.connectionId)
 
     if (conn) {
@@ -115,11 +119,19 @@ class Server extends EventEmitter {
     }
   }
 
-  async handleOffer (signal, respond, credentials = this.credentials) {
-    if (this._closed || this.connections.has(signal.connectionId)) return
+  async handleOffer (signal, respond, credentials = this.credentials, identity) {
+    if (this._closed || this.connections.has(signal.connectionId) || this.resolvingOffers.has(signal.connectionId)) return
     let rtcConnection
     try {
-      rtcConnection = new this.webrtc.RTCPeerConnection({ iceServers: validateIceServers(normalizeIceServers(credentials)) })
+      let iceServers = validateIceServers(normalizeIceServers(credentials))
+      if (this.webrtc.resolveIceServers && iceServers.length) {
+        const resolving = this.webrtc.resolveIceServers(iceServers)
+        this.resolvingOffers.set(signal.connectionId, resolving)
+        iceServers = await resolving
+        this.resolvingOffers.delete(signal.connectionId)
+        if (this._closed) return
+      }
+      rtcConnection = new this.webrtc.RTCPeerConnection({ iceServers })
     } catch (err) {
       debug('Failed to create RTCPeerConnection:', err)
       this.signalError(respond, signal, ErrorCode.FailedToCreatePeerConnection)
@@ -127,6 +139,7 @@ class Server extends EventEmitter {
     }
 
     const connection = new Connection(this, signal.connectionId, rtcConnection)
+    connection.early = []
     const registeredChannels = new Set()
     let hasEmittedOpen = false
 
@@ -142,6 +155,7 @@ class Server extends EventEmitter {
       this.clearAcceptTimeout(connection.address)
       hasEmittedOpen = true
       this.emit('openConnection', connection)
+      connection.deliverEarly()
     }
 
     this.connections.set(signal.connectionId, connection)
@@ -241,8 +255,9 @@ class Server extends EventEmitter {
     }
 
     try {
+      const { sdp } = rtcConnection.localDescription
       respond(
-        new SignalStructure(SignalType.ConnectResponse, signal.connectionId, rtcConnection.localDescription.sdp, signal.networkId)
+        new SignalStructure(SignalType.ConnectResponse, signal.connectionId, identity ? attachIdentity(sdp, identity) : sdp, signal.networkId)
       )
       this.armAcceptTimeout(connection, signal, respond)
     } catch (err) {
@@ -265,6 +280,11 @@ class Server extends EventEmitter {
           break
         case 'discovery_message':
           this.handleMessage(parsedPacket, rinfo)
+          break
+        case 'discovery_reliable':
+          handleReliable(this, parsedPacket, rinfo)
+          break
+        case 'discovery_ack':
           break
         default:
           throw new Error('Unknown packet type')
@@ -337,6 +357,13 @@ class Server extends EventEmitter {
 
   async listen () {
     if (this._closed) throw new Error('Server is closed; create a new Server')
+    if (this.options.http) {
+      const { host, port, ...identity } = this.options.http
+      this.httpServer = createHttpServer(this, identity).listen(port, host)
+      await once(this.httpServer, 'listening')
+      if (this._closed) this.httpServer.close()
+      return
+    }
     this.socket = dgram.createSocket('udp4')
 
     this.socket.on('message', (buffer, rinfo) => {
@@ -363,6 +390,11 @@ class Server extends EventEmitter {
     const finish = () => {
       this.emit('close', reason)
       this.removeAllListeners()
+    }
+    if (this.httpServer?.listening) {
+      this.httpServer.close(finish)
+      this.httpServer.closeAllConnections()
+      return
     }
     if (!this.socket) return finish()
     this.socket.close(finish)

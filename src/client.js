@@ -6,7 +6,7 @@ const { Connection } = require('./connection')
 const { ErrorCode, SignalType, SignalStructure } = require('./signalling/messages')
 
 const { getRandomUint64, normalizeIceServers, validateIceServers } = require('./util')
-const { createPacketData, prepareSecurePacket, processSecurePacket } = require('./signalling/lan')
+const { handleReliable, createPacketData, prepareSecurePacket, processSecurePacket } = require('./signalling/lan')
 const { getWebRTC } = require('./webrtc')
 const { PACKET_TYPE, createSerializer, createDeserializer } = require('./transforms/serializer')
 
@@ -202,6 +202,8 @@ class Client extends EventEmitter {
 
   async handleAnswer (signal) {
     const rtcConnection = this.rtcConnection
+    // 1.26.70 can repeat its answer
+    if (rtcConnection?.signalingState === 'stable') return
     this.clearNegotiationTimeouts()
 
     try {
@@ -349,6 +351,11 @@ class Client extends EventEmitter {
           break
         case 'discovery_message':
           this.handleMessage(parsedPacket)
+          break
+        case 'discovery_reliable':
+          handleReliable(this, parsedPacket, rinfo)
+          break
+        case 'discovery_ack':
           break
         default:
           throw new Error('Unknown packet type')
