@@ -9,6 +9,7 @@ const { PACKET_TYPE, createSerializer, createDeserializer } = require('./transfo
 
 const { getRandomUint64, normalizeIceServers, validateIceServers } = require('./util')
 const { createHttpServer } = require('./signalling/httpServer')
+const { attachIdentity } = require('./signalling/sdpIdentity')
 const { handleBatch, createPacketData, prepareSecurePacket, processSecurePacket } = require('./signalling/lan')
 
 const debug = require('debug')('nethernet')
@@ -43,6 +44,7 @@ class Server extends EventEmitter {
 
     this.connections = new Map()
     this.acceptTimeouts = new Map()
+    this.resolvingOffers = new Map()
     this._closed = false
 
     this.serializer = createSerializer()
@@ -97,6 +99,7 @@ class Server extends EventEmitter {
   }
 
   async handleCandidate (signal, respond) {
+    await this.resolvingOffers.get(signal.connectionId)
     const conn = this.connections.get(signal.connectionId)
 
     if (conn) {
@@ -116,11 +119,19 @@ class Server extends EventEmitter {
     }
   }
 
-  async handleOffer (signal, respond, credentials = this.credentials) {
-    if (this._closed || this.connections.has(signal.connectionId)) return
+  async handleOffer (signal, respond, credentials = this.credentials, identity) {
+    if (this._closed || this.connections.has(signal.connectionId) || this.resolvingOffers.has(signal.connectionId)) return
     let rtcConnection
     try {
-      rtcConnection = new this.webrtc.RTCPeerConnection({ iceServers: validateIceServers(normalizeIceServers(credentials)) })
+      let iceServers = validateIceServers(normalizeIceServers(credentials))
+      if (this.webrtc.resolveIceServers && iceServers.length) {
+        const resolving = this.webrtc.resolveIceServers(iceServers)
+        this.resolvingOffers.set(signal.connectionId, resolving)
+        iceServers = await resolving
+        this.resolvingOffers.delete(signal.connectionId)
+        if (this._closed) return
+      }
+      rtcConnection = new this.webrtc.RTCPeerConnection({ iceServers })
     } catch (err) {
       debug('Failed to create RTCPeerConnection:', err)
       this.signalError(respond, signal, ErrorCode.FailedToCreatePeerConnection)
@@ -244,8 +255,9 @@ class Server extends EventEmitter {
     }
 
     try {
+      const { sdp } = rtcConnection.localDescription
       respond(
-        new SignalStructure(SignalType.ConnectResponse, signal.connectionId, rtcConnection.localDescription.sdp, signal.networkId)
+        new SignalStructure(SignalType.ConnectResponse, signal.connectionId, identity ? attachIdentity(sdp, identity) : sdp, signal.networkId)
       )
       this.armAcceptTimeout(connection, signal, respond)
     } catch (err) {

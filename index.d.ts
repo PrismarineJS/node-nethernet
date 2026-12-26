@@ -98,7 +98,7 @@ declare module 'nethernet' {
 
     constructor(options?: ServerOptions);
     handleCandidate(signal: SignalStructure, respond?: (signal: SignalStructure) => void): Promise<void>;
-    handleOffer(signal: SignalStructure, respond: (signal: SignalStructure) => void, credentials?: (string | IceServer)[]): Promise<void>;
+    handleOffer(signal: SignalStructure, respond: (signal: SignalStructure) => void, credentials?: (string | IceServer)[], identity?: Identity): Promise<void>;
     processPacket(buffer: Buffer, rinfo: RemoteInfo): void;
     setAdvertisement(advertisement: Buffer | Omit<HttpAdvertisement, 'raw'>): void;
     handleRequest(rinfo: RemoteInfo): void;

@@ -5,6 +5,8 @@ const { once } = require('node:events')
 const { setTimeout: delay } = require('node:timers/promises')
 const { resolveTurnRedirects, probeTurnAlternate } = require('../src/werift/turnRedirect')
 const { Client } = require('../src/client')
+const { Server } = require('../src/server')
+const { SignalStructure, SignalType } = require('../src/signalling/messages')
 
 function response (request, code = 300, ip = [192, 0, 2, 10]) {
   const packet = Buffer.alloc(40)
@@ -172,5 +174,33 @@ describe('TURN redirect probes', function () {
       assert.deepEqual(configurations, [{ iceServers: [{ urls: 'stun:new.example' }] }])
       assert.deepEqual(client.credentials, [])
     } finally { client.close() }
+  })
+
+  it('answers an offer with redirected servers and keeps the candidates received meanwhile', async () => {
+    const server = new Server({ iceServers: [{ urls: `turn:127.0.0.1:${port}`, username: 'u', credential: 'p' }] })
+    let peer
+    server.webrtc = {
+      ...server.webrtc,
+      RTCPeerConnection: class {
+        constructor ({ iceServers }) { peer = this; this.iceServers = iceServers; this.candidates = [] }
+        async setRemoteDescription () {}
+        async createAnswer () { return { type: 'answer', sdp: 'answer' } }
+        async setLocalDescription (description) { this.localDescription = description }
+        async addIceCandidate ({ candidate }) { this.candidates.push(candidate) }
+        close () {}
+      }
+    }
+    const replies = []
+    try {
+      const received = once(relay, 'message')
+      const offer = server.handleOffer(new SignalStructure(SignalType.ConnectRequest, 5n, 'offer'), signal => replies.push(signal.type))
+      const candidate = server.handleCandidate(new SignalStructure(SignalType.CandidateAdd, 5n, 'early'))
+      const [request, address] = await received
+      relay.send(response(request), address.port, address.address)
+      await Promise.all([offer, candidate])
+      assert.equal(peer.iceServers[0].urls, 'turn:192.0.2.10:3478')
+      assert.deepEqual(peer.candidates, ['early'])
+      assert.deepEqual(replies, [SignalType.ConnectResponse])
+    } finally { server.close() }
   })
 })

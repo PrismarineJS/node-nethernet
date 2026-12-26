@@ -1,7 +1,8 @@
 /* eslint-env mocha */
 const assert = require('assert')
 const crypto = require('crypto')
-const { extractFingerprints, fingerprintsPayload, detachedES384, buildIdentityAttribute, attachIdentity } = require('../src/signalling/sdpIdentity')
+const { Client, Server, SignalStructure, SignalType } = require('nethernet')
+const { createServerIdentity, verifyServerIdentity, extractFingerprints, fingerprintsPayload, detachedES384, buildIdentityAttribute, attachIdentity } = require('../src/signalling/sdpIdentity')
 
 const SDP = [
   'v=0',
@@ -71,5 +72,26 @@ describe('identity (a=identity assertion)', () => {
 
   it('throws when the offer has no DTLS fingerprint', () => {
     assert.throws(() => buildIdentityAttribute('v=0\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel', { privateKey: keyPair.privateKey, token: 'a.b.c' }), /no a=fingerprint/)
+  })
+
+  it('signs the answer of a server that is given an identity', async () => {
+    const server = new Server()
+    const client = new Client(1n, '127.0.0.1', { connectionId: 5n })
+    const offer = await new Promise(resolve => {
+      client.signalHandler = signal => { if (signal.type === SignalType.ConnectRequest) resolve(signal.data) }
+      client.connect()
+    })
+    const answer = async (id, identity) => {
+      let sdp
+      await server.handleOffer(new SignalStructure(SignalType.ConnectRequest, id, offer), signal => { if (signal.type === SignalType.ConnectResponse) sdp = signal.data }, [], identity)
+      return sdp
+    }
+    try {
+      assert.match(verifyServerIdentity(await answer(5n, createServerIdentity())).fingerprint, /^sha256:/)
+      assert.doesNotMatch(await answer(6n), /a=identity/)
+    } finally {
+      client.close()
+      server.close()
+    }
   })
 })

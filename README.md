@@ -90,6 +90,8 @@ to the sender's network ID when delivering an incoming signal. Preserve `connect
 On a server, route `ConnectRequest` to `server.handleOffer(signal, respond)` and
 `CandidateAdd` to `server.handleCandidate(signal, respond)`. Route `ConnectError` to
 `server.connections.get(signal.connectionId)?.close('connecterror:' + signal.data)`.
+To sign the answer, as Minecraft 1.26.70 does when it hosts for friends, pass an
+`identity` as in the client options: `server.handleOffer(signal, respond, credentials, identity)`.
 The `respond` callback must deliver responses to the client through your transport.
 Await these asynchronous handlers and handle transport errors. Deliver the SDP
 offer/answer before their ICE candidates; arbitrary signalling reordering is not
