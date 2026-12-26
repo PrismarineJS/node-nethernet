@@ -6,7 +6,7 @@ const { Connection } = require('./connection')
 const { ErrorCode, SignalType, SignalStructure } = require('./signalling/messages')
 
 const { getRandomUint64, normalizeIceServers, validateIceServers } = require('./util')
-const { handleBatch, createPacketData, prepareSecurePacket, processSecurePacket } = require('./signalling/lan')
+const { handleReliable, createPacketData, prepareSecurePacket, processSecurePacket } = require('./signalling/lan')
 const { getWebRTC } = require('./webrtc')
 const { PACKET_TYPE, createSerializer, createDeserializer } = require('./transforms/serializer')
 
@@ -352,10 +352,10 @@ class Client extends EventEmitter {
         case 'discovery_message':
           this.handleMessage(parsedPacket)
           break
-        case 'discovery_batch':
-          handleBatch(this, parsedPacket, rinfo)
+        case 'discovery_reliable':
+          handleReliable(this, parsedPacket, rinfo)
           break
-        case 'discovery_batch_ack':
+        case 'discovery_ack':
           break
         default:
           throw new Error('Unknown packet type')

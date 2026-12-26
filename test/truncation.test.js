@@ -38,10 +38,10 @@ describe('discovery_message length-prefix truncation', () => {
   const plaintext = plaintextFor(signal)
 
   it('lays the data field out at the documented offsets', () => {
-    // Confirms the byte accounting the fix relies on. The outer lu16 wraps the 30-byte inner header plus the data.
+    // Confirms the byte accounting the fix relies on. The outer lu16 counts the 32-byte header plus the data.
     const dataBytes = Buffer.byteLength(signal, 'utf8')
     assert.strictEqual(plaintext.readUInt32LE(DATA_LEN_OFFSET), dataBytes, 'data lu32 counts the signal bytes')
-    assert.strictEqual(plaintext.readUInt16LE(OUTER_LEN_OFFSET), 30 + dataBytes, 'outer lu16 = 30-byte inner header + data')
+    assert.strictEqual(plaintext.readUInt16LE(OUTER_LEN_OFFSET), 32 + dataBytes, 'outer lu16 = 32-byte header + data')
     assert.strictEqual(plaintext.toString('utf8', DATA_OFFSET), signal, 'data begins at offset 32')
     assert.ok(dataBytes > 1200, 'fixture is large enough to exercise the undercount')
   })

@@ -7,7 +7,6 @@
       }
     ],
     "encapsulated": "native",
-    "restBuffer": "native",
     "nethernet_packet": [
       "encapsulated",
       {
@@ -28,8 +27,8 @@
                 "0": "discovery_request",
                 "1": "discovery_response",
                 "2": "discovery_message",
-                "3": "discovery_batch",
-                "4": "discovery_batch_ack"
+                "3": "discovery_reliable",
+                "4": "discovery_ack"
               }
             }
           ]
@@ -44,8 +43,8 @@
                 "discovery_request": "DiscoveryRequest",
                 "discovery_response": "DiscoveryResponse",
                 "discovery_message": "DiscoveryMessage",
-                "discovery_batch": "DiscoveryBatch",
-                "discovery_batch_ack": "DiscoveryBatchAck"
+                "discovery_reliable": "DiscoveryReliable",
+                "discovery_ack": "DiscoveryAck"
               }
             }
           ]
@@ -130,7 +129,7 @@
         }
       ]
     ],
-    "DiscoveryBatch": [
+    "DiscoveryReliable": [
       "container",
       [
         {
@@ -138,20 +137,15 @@
           "type": "lu64"
         },
         {
-          "name": "reserved",
-          "type": [
-            "buffer",
-            {
-              "count": 8
-            }
-          ]
+          "name": "version",
+          "type": "lu64"
         },
         {
           "name": "recipient_id",
           "type": "lu64"
         },
         {
-          "name": "session_id",
+          "name": "nonce",
           "type": "lu64"
         },
         {
@@ -159,12 +153,12 @@
           "type": "lu64"
         },
         {
-          "name": "packets",
-          "type": "restBuffer"
+          "name": "packet",
+          "type": "nethernet_packet"
         }
       ]
     ],
-    "DiscoveryBatchAck": [
+    "DiscoveryAck": [
       "container",
       [
         {
@@ -172,20 +166,15 @@
           "type": "lu64"
         },
         {
-          "name": "reserved",
-          "type": [
-            "buffer",
-            {
-              "count": 8
-            }
-          ]
+          "name": "version",
+          "type": "lu64"
         },
         {
           "name": "recipient_id",
           "type": "lu64"
         },
         {
-          "name": "session_id",
+          "name": "nonce",
           "type": "lu64"
         },
         {

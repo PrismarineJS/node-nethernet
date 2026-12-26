@@ -10,7 +10,7 @@ const { PACKET_TYPE, createSerializer, createDeserializer } = require('./transfo
 const { getRandomUint64, normalizeIceServers, validateIceServers } = require('./util')
 const { createHttpServer } = require('./signalling/httpServer')
 const { attachIdentity } = require('./signalling/sdpIdentity')
-const { handleBatch, createPacketData, prepareSecurePacket, processSecurePacket } = require('./signalling/lan')
+const { handleReliable, createPacketData, prepareSecurePacket, processSecurePacket } = require('./signalling/lan')
 
 const debug = require('debug')('nethernet')
 const DEFAULT_ACCEPT_TIMEOUT_MS = 5_000
@@ -281,10 +281,10 @@ class Server extends EventEmitter {
         case 'discovery_message':
           this.handleMessage(parsedPacket, rinfo)
           break
-        case 'discovery_batch':
-          handleBatch(this, parsedPacket, rinfo)
+        case 'discovery_reliable':
+          handleReliable(this, parsedPacket, rinfo)
           break
-        case 'discovery_batch_ack':
+        case 'discovery_ack':
           break
         default:
           throw new Error('Unknown packet type')
