@@ -87,8 +87,16 @@ describe('discovery_message length-prefix truncation', () => {
     assert.strictEqual(processSecurePacket(secureFrom(short), deserializer).params.data, text)
   })
 
-  it('does not extend other signalling messages', () => {
+  it('recovers an undercounted request', () => {
     const text = signal.replace('CONNECTRESPONSE', 'CONNECTREQUEST')
+    const short = plaintextFor(text)
+    short.writeUInt16LE(1172, OUTER_LEN_OFFSET)
+    short.writeUInt32LE(1140, DATA_LEN_OFFSET)
+    assert.strictEqual(processSecurePacket(secureFrom(short), deserializer).params.data, text)
+  })
+
+  it('does not extend other signalling messages', () => {
+    const text = signal.replace('CONNECTRESPONSE', 'CANDIDATEADD')
     const short = plaintextFor(text)
     short.writeUInt32LE(100, DATA_LEN_OFFSET)
     assert.strictEqual(processSecurePacket(secureFrom(short), deserializer).params.data, text.slice(0, 100))

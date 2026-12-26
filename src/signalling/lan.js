@@ -36,12 +36,12 @@ const processSecurePacket = (buffer, deserializer) => {
   const packet = deserializer.parsePacketBuffer(decryptedData)
   const { name, params } = packet.data
 
-  // Retail LAN hosts can undercount the length of an inline-candidate SDP answer
+  // The game counts at most 1140 bytes of an inline-candidate SDP offer or answer
   // (#23). Recover its tail from this checksum-validated datagram only.
-  if (name === 'discovery_message' && params.data.startsWith('CONNECTRESPONSE ') && packet.metadata.size < decryptedData.length) {
+  if (name === 'discovery_message' && /^CONNECTRE(QUEST|SPONSE) /.test(params.data) && packet.metadata.size < decryptedData.length) {
     const data = decryptedData.subarray(DISCOVERY_MESSAGE_DATA_OFFSET)
     // SDP has no NUL bytes. An appended discovery frame does (its uint16 type),
-    // so do not absorb binary framing into the answer. This is not batch parsing.
+    // so do not absorb binary framing into the SDP. This is not batch parsing.
     if (!data.includes(0)) params.data = data.toString('utf8')
   }
 
@@ -54,8 +54,14 @@ const handleBatch = (peer, { params }, rinfo) => {
   const messages = []
   for (let rest = params.packets; rest.length;) {
     const { data, metadata } = peer.deserializer.parsePacketBuffer(rest)
-    if (data.name === 'discovery_message') messages.push(data)
     rest = rest.subarray(metadata.size)
+    if (data.name !== 'discovery_message') continue
+    messages.push(data)
+    // The game counts at most 1140 bytes of a message, see processSecurePacket
+    if (!rest.includes(0)) {
+      data.params.data += rest
+      break
+    }
   }
 
   // The game requires this reserved byte, and a length that counts itself

@@ -70,6 +70,20 @@ describe('1.26.70 discovery batches', () => {
     assert.deepEqual(sent.map(packet => packet.name), ['discovery_batch_ack'])
   })
 
+  it('keeps the end of a long message, of which the game counts only 1140 bytes', () => {
+    peer = new Server({ networkId: LOCAL })
+    const sent = withoutSocket(peer)
+    const received = []
+    peer.handleOffer = signal => received.push(signal.data)
+    const long = new SignalStructure(SignalType.ConnectRequest, 5n, 'v=0\r\n'.repeat(250))
+    const packet = decrypt(gameBatch([long]).subarray(32))
+    packet.writeUInt16LE(1172, 44)
+    packet.writeUInt32LE(1140, 72)
+    peer.processPacket(Buffer.concat([calculateChecksum(packet), encrypt(packet)]), RINFO)
+    assert.deepEqual(received, [long.data])
+    assert.deepEqual(sent.map(packet => packet.name), ['discovery_batch_ack'])
+  })
+
   it('ignores batches for another recipient, acknowledgements and truncated batches', () => {
     peer = new Server({ networkId: LOCAL })
     const sent = withoutSocket(peer)
