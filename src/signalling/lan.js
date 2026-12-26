@@ -58,6 +58,8 @@ const processSecurePacket = (buffer, deserializer) => {
 // 1.26.70 repeats a message until it is acknowledged
 const handleReliable = (peer, { params }, rinfo) => {
   if (BigInt(params.recipient_id) !== BigInt(peer.networkId) || params.packet.name !== 'discovery_message') return
+  const { sender_id: sender, recipient_id: recipient } = params.packet.params
+  if (BigInt(sender) !== BigInt(params.sender_id) || BigInt(recipient) !== BigInt(params.recipient_id)) return
 
   const ack = createPacketData('discovery_ack', PACKET_TYPE.DISCOVERY_ACK, peer.networkId, {
     version: params.version,

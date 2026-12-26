@@ -115,6 +115,18 @@ describe('1.26.70 reliable discovery messages', () => {
     assert.deepEqual(sent, [])
   })
 
+  it('ignores a message that names another sender or recipient than its packet', () => {
+    peer = new Server({ networkId: LOCAL })
+    const sent = withoutSocket(peer)
+    peer.handleOffer = () => assert.fail('must not be handled')
+    for (const offset of [4, 20]) {
+      const packet = plaintext(offer)
+      packet.writeBigUInt64LE(999n, 44 + offset)
+      peer.processPacket(secure(packet), RINFO)
+    }
+    assert.deepEqual(sent, [])
+  })
+
   it('applies a repeated answer once', async () => {
     peer = new Client(GAME, '127.0.0.1', { networkId: LOCAL, connectionId: 5n })
     withoutSocket(peer)
